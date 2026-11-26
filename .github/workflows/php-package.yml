@@ -26,6 +26,7 @@ jobs:
         php-version:
           - 8.4
           - 8.5
+          - 8.6
     steps:
       - uses: actions/checkout@v7
       - name: Setup PHP
