@@ -280,4 +280,36 @@ class ObjectManagerTest extends TestCase
             $dependency
         );
     }
+
+    #[Test]
+    public function allowsPassingExplicitNullForNullableArgument()
+    {
+        $objectManager = ObjectManager::new();
+
+        $this->assertEquals(
+            new ObjectWithNullableRequiredDependency(null),
+            $objectManager->create(ObjectWithNullableRequiredDependency::class, ['dependencyOne' => null])
+        );
+    }
+
+    #[Test]
+    public function allowsOverridingAutoResolvedArgumentWithNull()
+    {
+        $objectManager = ObjectManager::new()
+            ->withAutoResolvedArgument(ObjectWithOptionalDependencyTwo::class, 'dependencyTwo', DependencyTwo::class);
+
+        $this->assertEquals(
+            new ObjectWithOptionalDependencyTwo(new DependencyOne(), null),
+            $objectManager->create(ObjectWithOptionalDependencyTwo::class, ['dependencyTwo' => null])
+        );
+    }
+
+    #[Test]
+    public function creationOfObjectWithUntypedRequiredArgumentFailsWhenNoValueProvided()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIsOrContains('Argument $untyped is required');
+
+        ObjectManager::new()->create(ObjectWithUntypedArgument::class);
+    }
 }

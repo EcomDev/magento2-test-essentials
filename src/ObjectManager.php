@@ -244,7 +244,7 @@ final class ObjectManager implements ObjectManagerInterface
         $constructorArgs = [];
 
         foreach ($constructor->getParameters() as $parameter) {
-            if (isset($arguments[$parameter->getName()])) {
+            if (array_key_exists($parameter->getName(), $arguments)) {
                 $constructorArgs[] = $arguments[$parameter->getName()];
                 continue;
             }
@@ -261,30 +261,30 @@ final class ObjectManager implements ObjectManagerInterface
                 continue;
             }
 
-            if ($parameterType = $parameter->getType()) {
-                if ($parameterType instanceof ReflectionIntersectionType || $parameterType instanceof ReflectionUnionType) {
-                    throw new \InvalidArgumentException(
-                        sprintf(
-                            'Argument $%s of intersection or union cannot be resolved for %s',
-                            $parameter->getName(),
-                            $class->getName()
-                        )
-                    );
-                }
+            $parameterType = $parameter->getType();
 
-                if (!$parameterType instanceof ReflectionNamedType || $parameterType->isBuiltin()) {
-                    throw new \InvalidArgumentException(
-                        sprintf(
-                            'Argument $%s is required for instantiating %s object but it is impossible to resolve it',
-                            $parameter->getName(),
-                            $class->getName()
-                        )
-                    );
-                }
-
-                // @phpstan-ignore-next-line
-                $constructorArgs[] = $this->get($parameterType->getName());
+            if ($parameterType instanceof ReflectionIntersectionType || $parameterType instanceof ReflectionUnionType) {
+                throw new \InvalidArgumentException(
+                    sprintf(
+                        'Argument $%s of intersection or union cannot be resolved for %s',
+                        $parameter->getName(),
+                        $class->getName()
+                    )
+                );
             }
+
+            if (!$parameterType instanceof ReflectionNamedType || $parameterType->isBuiltin()) {
+                throw new \InvalidArgumentException(
+                    sprintf(
+                        'Argument $%s is required for instantiating %s object but it is impossible to resolve it',
+                        $parameter->getName(),
+                        $class->getName()
+                    )
+                );
+            }
+
+            // @phpstan-ignore-next-line
+            $constructorArgs[] = $this->get($parameterType->getName());
         }
 
         return $class->newInstanceArgs($constructorArgs);

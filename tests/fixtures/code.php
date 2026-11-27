@@ -67,6 +67,24 @@ namespace EcomDev\Magento2TestEssentials {
         ) {
         }
     }
+
+    readonly class ObjectWithNullableRequiredDependency
+    {
+        public function __construct(
+            private ?DependencyOne $dependencyOne
+        ) {
+        }
+    }
+
+    class ObjectWithUntypedArgument
+    {
+        private mixed $untyped;
+
+        public function __construct($untyped, private DependencyOne $dependencyOne)
+        {
+            $this->untyped = $untyped;
+        }
+    }
 }
 
 namespace Magento\Store\Api\Data {
