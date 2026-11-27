@@ -16,8 +16,11 @@ namespace EcomDev\Magento2TestEssentials;
 
 use EcomDev\TestContainers\MagentoData\DbContainer;
 use EcomDev\TestContainers\MagentoData\DbContainerBuilder;
+use Magento\Framework\App\ResourceConnection;
+use PDO;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Zend_Db_Statement_Exception;
 
 class DatabaseUtilityTest extends TestCase
 {
@@ -117,5 +120,59 @@ class DatabaseUtilityTest extends TestCase
                 ['sku IN(?)' => ['first_sku', 'second_sku']]
             )
         );
+    }
+
+    #[Test]
+    public function restoresStringifyAttributeAfterReadingTableData()
+    {
+        [$databaseUtility, $pdo] = $this->createDatabaseUtilityWithPdo();
+
+        $databaseUtility->tableData('store', ['store_id', 'code']);
+
+        $this->assertTrue((bool)$pdo->getAttribute(PDO\Mysql::ATTR_STRINGIFY_FETCHES));
+    }
+
+    #[Test]
+    public function restoresStringifyAttributeWhenTableDataQueryFails()
+    {
+        [$databaseUtility, $pdo] = $this->createDatabaseUtilityWithPdo();
+
+        try {
+            $databaseUtility->tableData('non_existing_table', ['id']);
+            $this->fail('Expected query against non-existing table to throw an exception');
+        } catch (Zend_Db_Statement_Exception) {
+            // Expected exception
+        }
+
+        $this->assertTrue((bool)$pdo->getAttribute(PDO\Mysql::ATTR_STRINGIFY_FETCHES));
+    }
+
+    #[Test]
+    public function preservesDisabledStringifyAttributeWhenAlreadyDisabled()
+    {
+        [$databaseUtility, $pdo] = $this->createDatabaseUtilityWithPdo();
+        $pdo->setAttribute(PDO\Mysql::ATTR_STRINGIFY_FETCHES, false);
+
+        $databaseUtility->tableData('store', ['store_id', 'code']);
+
+        $this->assertFalse((bool)$pdo->getAttribute(PDO\Mysql::ATTR_STRINGIFY_FETCHES));
+    }
+
+    /**
+     * Creates a DatabaseUtility paired with its underlying PDO connection
+     *
+     * @return array{0: DatabaseUtility, 1: PDO}
+     */
+    private function createDatabaseUtilityWithPdo(): array
+    {
+        $resourceConnection = $this->objectManager->get(ResourceConnection::class);
+        $databaseUtility = DatabaseUtility::create(
+            $this->objectManager->withFactory(
+                ResourceConnection::class,
+                static fn () => $resourceConnection
+            )
+        );
+
+        return [$databaseUtility, $resourceConnection->getConnection()->getConnection()];
     }
 }

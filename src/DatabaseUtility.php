@@ -65,27 +65,30 @@ final readonly class DatabaseUtility
         string $connectionName = ResourceConnection::DEFAULT_CONNECTION
     ): array {
         $connection = $this->connection($connectionName);
-        $this->disableStringify($connection);
+        $previousStringify = $this->disableStringify($connection);
 
-        $select = $connection->select()
-            ->from($this->resourceConnection->getTableName($tableName), $columns);
+        try {
+            $select = $connection->select()
+                ->from($this->resourceConnection->getTableName($tableName), $columns);
 
-        foreach ($conditions as $condition => $value) {
-            // @phpstan-ignore-next-line
-            $select->where($condition, $value);
+            foreach ($conditions as $condition => $value) {
+                // @phpstan-ignore-next-line
+                $select->where($condition, $value);
+            }
+
+            $result = [];
+
+            $statement = $connection->prepare((string)$select);
+            $statement->execute();
+
+            while ($row = $statement->fetch(PDO\Mysql::FETCH_NUM)) {
+                $result[] = $row;
+            }
+
+            return $result;
+        } finally {
+            $this->restoreStringify($connection, $previousStringify);
         }
-
-        $result = [];
-
-        $statement = $connection->prepare((string)$select);
-        $statement->execute();
-
-        while ($row = $statement->fetch(PDO::FETCH_NUM)) {
-            $result[] = $row;
-        }
-
-        $this->restoreStringify($connection);
-        return $result;
     }
 
     /**
@@ -100,34 +103,47 @@ final readonly class DatabaseUtility
     }
 
     /**
-     * Makes connection preserve type of fetched data
+     * Makes connection preserve type of fetched data and returns previous stringify value
      *
      * @param Mysql $adapter
      */
-    private function disableStringify(AdapterInterface $adapter): void
+    private function disableStringify(AdapterInterface $adapter): bool
     {
-        $this->stringifyAttribute($adapter, false);
+        return $this->stringifyAttribute($adapter, false);
     }
 
     /**
-     * Stringify attribute on adapter
+     * Sets stringify attribute on adapter and returns previous value
      *
      * @param Mysql $adapter
      */
-    private function stringifyAttribute(AdapterInterface $adapter, bool $value): void
+    private function stringifyAttribute(AdapterInterface $adapter, bool $value): bool
     {
-        $connection = $adapter->getConnection();
-        // @phpstan-ignore-next-line
+        $connection = $this->pdo($adapter);
+        $previousValue = (bool)$connection->getAttribute(PDO\Mysql::ATTR_STRINGIFY_FETCHES);
         $connection->setAttribute(PDO\Mysql::ATTR_STRINGIFY_FETCHES, $value);
+
+        return $previousValue;
     }
 
     /**
-     * Restore default Magento behavior
+     * Returns underlying PDO connection from adapter
      *
      * @param Mysql $adapter
      */
-    private function restoreStringify(AdapterInterface $adapter): void
+    private function pdo(AdapterInterface $adapter): PDO
     {
-        $this->stringifyAttribute($adapter, false);
+        // @phpstan-ignore-next-line
+        return $adapter->getConnection();
+    }
+
+    /**
+     * Restore previous stringify behavior on adapter
+     *
+     * @param Mysql $adapter
+     */
+    private function restoreStringify(AdapterInterface $adapter, bool $previousValue): void
+    {
+        $this->stringifyAttribute($adapter, $previousValue);
     }
 }
