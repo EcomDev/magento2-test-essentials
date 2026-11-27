@@ -132,6 +132,7 @@ final class ObjectManager implements ObjectManagerInterface
     {
         $objectManager = clone $this;
         $objectManager->factories[$type] = $factory;
+        unset($objectManager->instances[$type]);
         return $objectManager;
     }
 
@@ -147,6 +148,7 @@ final class ObjectManager implements ObjectManagerInterface
     {
         $objectManager = clone $this;
         $objectManager->defaultArguments[$type] = $arguments;
+        unset($objectManager->instances[$type]);
         return $objectManager;
     }
 
@@ -163,6 +165,7 @@ final class ObjectManager implements ObjectManagerInterface
     {
         $objectManager = clone $this;
         $objectManager->autoResolvedArguments[$type][$name] = $reference;
+        unset($objectManager->instances[$type]);
         return $objectManager;
     }
 
@@ -196,6 +199,7 @@ final class ObjectManager implements ObjectManagerInterface
     {
         $object = clone $this;
         $object->autowiredClasses[$type] = true;
+        unset($object->instances[$type]);
         return $object;
     }
 

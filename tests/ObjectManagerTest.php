@@ -312,4 +312,76 @@ class ObjectManagerTest extends TestCase
 
         ObjectManager::new()->create(ObjectWithUntypedArgument::class);
     }
+
+    #[Test]
+    public function invalidatesCachedInstanceWhenFactoryIsConfigured()
+    {
+        $objectManager = ObjectManager::new();
+        $objectManager->get(ObjectWithDependencyOneAndTwo::class);
+
+        $updated = $objectManager->withFactory(
+            ObjectWithDependencyOneAndTwo::class,
+            static fn (ObjectManagerInterface $om) => new ObjectWithDependencyOneAndTwo(
+                $om->get(DependencyOne::class),
+                $om->get(DependencyTwo::class),
+                'fromFactory'
+            )
+        );
+
+        $this->assertEquals(
+            new ObjectWithDependencyOneAndTwo(new DependencyOne(), new DependencyTwo(), 'fromFactory'),
+            $updated->get(ObjectWithDependencyOneAndTwo::class)
+        );
+    }
+
+    #[Test]
+    public function invalidatesCachedInstanceWhenDefaultArgumentsAreConfigured()
+    {
+        $objectManager = ObjectManager::new()
+            ->withAutowire(ObjectWithDependencyOneAndTwo::class);
+        $objectManager->get(ObjectWithDependencyOneAndTwo::class);
+
+        $updated = $objectManager->withDefaultArguments(
+            ObjectWithDependencyOneAndTwo::class,
+            ['someText' => 'updatedText']
+        );
+
+        $this->assertEquals(
+            new ObjectWithDependencyOneAndTwo(new DependencyOne(), new DependencyTwo(), 'updatedText'),
+            $updated->get(ObjectWithDependencyOneAndTwo::class)
+        );
+    }
+
+    #[Test]
+    public function invalidatesCachedInstanceWhenAutowireIsConfigured()
+    {
+        $objectManager = ObjectManager::new();
+        $objectManager->get(ObjectWithDependencyOneAndTwo::class);
+
+        $updated = $objectManager->withAutowire(ObjectWithDependencyOneAndTwo::class);
+
+        $this->assertEquals(
+            new ObjectWithDependencyOneAndTwo(new DependencyOne(), new DependencyTwo()),
+            $updated->get(ObjectWithDependencyOneAndTwo::class)
+        );
+    }
+
+    #[Test]
+    public function invalidatesCachedInstanceWhenAutoResolvedArgumentIsConfigured()
+    {
+        $objectManager = ObjectManager::new()
+            ->withAutowire(ObjectWithOptionalDependencyTwo::class);
+        $objectManager->get(ObjectWithOptionalDependencyTwo::class);
+
+        $updated = $objectManager->withAutoResolvedArgument(
+            ObjectWithOptionalDependencyTwo::class,
+            'dependencyTwo',
+            DependencyTwo::class
+        );
+
+        $this->assertEquals(
+            new ObjectWithOptionalDependencyTwo(new DependencyOne(), new DependencyTwo()),
+            $updated->get(ObjectWithOptionalDependencyTwo::class)
+        );
+    }
 }
