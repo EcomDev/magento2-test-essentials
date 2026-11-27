@@ -18,7 +18,7 @@ final readonly class DatabaseUtility
     public static function create(ObjectManager $objectManager): self
     {
         return new self(
-            $objectManager->create(ResourceConnection::class)
+            $objectManager->get(ResourceConnection::class)
         );
     }
 

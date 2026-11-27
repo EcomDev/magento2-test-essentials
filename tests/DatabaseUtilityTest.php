@@ -123,56 +123,72 @@ class DatabaseUtilityTest extends TestCase
     }
 
     #[Test]
+    public function sharesDatabaseConnectionWithObjectManager()
+    {
+        $resourceConnection = $this->objectManager->get(ResourceConnection::class);
+        $connection = $resourceConnection->getConnection();
+        $connection->beginTransaction();
+
+        $connection->insert(
+            $resourceConnection->getTableName('catalog_product_entity'),
+            [
+                'sku' => 'uncommitted_sku',
+                'type_id' => 'simple',
+                'attribute_set_id' => 11,
+            ]
+        );
+
+        $this->assertEquals(
+            [['uncommitted_sku', 'simple', 11]],
+            $this->databaseUtility->tableData(
+                'catalog_product_entity',
+                ['sku', 'type_id', 'attribute_set_id'],
+                ['sku = ?' => 'uncommitted_sku']
+            )
+        );
+    }
+
+    #[Test]
     public function restoresStringifyAttributeAfterReadingTableData()
     {
-        [$databaseUtility, $pdo] = $this->createDatabaseUtilityWithPdo();
+        $connection = $this->dbConnection();
 
-        $databaseUtility->tableData('store', ['store_id', 'code']);
+        $this->databaseUtility->tableData('store', ['store_id', 'code']);
 
-        $this->assertTrue((bool)$pdo->getAttribute(PDO\Mysql::ATTR_STRINGIFY_FETCHES));
+        $this->assertTrue((bool)$connection->getAttribute(PDO\Mysql::ATTR_STRINGIFY_FETCHES));
     }
 
     #[Test]
     public function restoresStringifyAttributeWhenTableDataQueryFails()
     {
-        [$databaseUtility, $pdo] = $this->createDatabaseUtilityWithPdo();
+        $connection = $this->dbConnection();
 
         try {
-            $databaseUtility->tableData('non_existing_table', ['id']);
+            $this->databaseUtility->tableData('non_existing_table', ['id']);
             $this->fail('Expected query against non-existing table to throw an exception');
         } catch (Zend_Db_Statement_Exception) {
             // Expected exception
         }
 
-        $this->assertTrue((bool)$pdo->getAttribute(PDO\Mysql::ATTR_STRINGIFY_FETCHES));
+        $this->assertTrue((bool)$connection->getAttribute(PDO\Mysql::ATTR_STRINGIFY_FETCHES));
     }
 
     #[Test]
     public function preservesDisabledStringifyAttributeWhenAlreadyDisabled()
     {
-        [$databaseUtility, $pdo] = $this->createDatabaseUtilityWithPdo();
-        $pdo->setAttribute(PDO\Mysql::ATTR_STRINGIFY_FETCHES, false);
+        $connection = $this->dbConnection();
+        $connection->setAttribute(PDO\Mysql::ATTR_STRINGIFY_FETCHES, false);
 
-        $databaseUtility->tableData('store', ['store_id', 'code']);
+        $this->databaseUtility->tableData('store', ['store_id', 'code']);
 
-        $this->assertFalse((bool)$pdo->getAttribute(PDO\Mysql::ATTR_STRINGIFY_FETCHES));
+        $this->assertFalse((bool)$connection->getAttribute(PDO\Mysql::ATTR_STRINGIFY_FETCHES));
     }
 
-    /**
-     * Creates a DatabaseUtility paired with its underlying PDO connection
-     *
-     * @return array{0: DatabaseUtility, 1: PDO}
-     */
-    private function createDatabaseUtilityWithPdo(): array
+    private function dbConnection(): PDO
     {
-        $resourceConnection = $this->objectManager->get(ResourceConnection::class);
-        $databaseUtility = DatabaseUtility::create(
-            $this->objectManager->withFactory(
-                ResourceConnection::class,
-                static fn () => $resourceConnection
-            )
-        );
-
-        return [$databaseUtility, $resourceConnection->getConnection()->getConnection()];
+        return $this->objectManager
+            ->get(ResourceConnection::class)
+            ->getConnection()
+            ->getConnection();
     }
 }
