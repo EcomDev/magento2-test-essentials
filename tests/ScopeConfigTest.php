@@ -249,4 +249,86 @@ class ScopeConfigTest extends TestCase
             ['some/other', ScopeConfigInterface::SCOPE_TYPE_DEFAULT, '', 'default_one_value'],
         ];
     }
+
+    #[Test]
+    public function resolvesCurrentStoreWhenScopeCodeIsNull()
+    {
+        $storeManager = StoreManager::new()
+            ->withWebsite(Website::new(1, 'base'))
+            ->withStore(Store::new(1, 'default')->withWebsite(1, 1))
+            ->withStore(Store::new(2, 'english')->withWebsite(1, 1));
+        $storeManager->setCurrentStore('english');
+
+        $config = ScopeConfig::new()
+            ->withStoreManager($storeManager)
+            ->withDefaultValue('some/path', 'default_value')
+            ->withStoreValue('english', 'some/path', 'english_value');
+
+        $this->assertEquals(
+            'english_value',
+            $config->getValue('some/path', ScopeInterface::SCOPE_STORE)
+        );
+    }
+
+    #[Test]
+    public function resolvesCurrentWebsiteWhenScopeCodeIsNull()
+    {
+        $storeManager = StoreManager::new()
+            ->withWebsite(Website::new(1, 'base'))
+            ->withStore(Store::new(1, 'default')->withWebsite(1, 1))
+            ->withStore(Store::new(2, 'english')->withWebsite(1, 1));
+        $storeManager->setCurrentStore('english');
+
+        $config = ScopeConfig::new()
+            ->withStoreManager($storeManager)
+            ->withDefaultValue('some/path', 'default_value')
+            ->withWebsiteValue('base', 'some/path', 'base_value');
+
+        $this->assertEquals(
+            'base_value',
+            $config->getValue('some/path', ScopeInterface::SCOPE_WEBSITE)
+        );
+    }
+
+    #[Test]
+    public function resolvesStoreValueByNumericStoreId()
+    {
+        $config = ScopeConfig::new()
+            ->withStoreManager(
+                StoreManager::new()
+                    ->withWebsite(Website::new(1, 'base'))
+                    ->withStore(Store::new(1, 'default')->withWebsite(1, 1))
+                    ->withStore(Store::new(2, 'english')->withWebsite(1, 1))
+            )
+            ->withStoreValue('english', 'some/path', 'english_value');
+
+        $this->assertEquals(
+            'english_value',
+            $config->getValue('some/path', ScopeInterface::SCOPE_STORE, 2)
+        );
+        $this->assertEquals(
+            'english_value',
+            $config->getValue('some/path', ScopeInterface::SCOPE_STORE, '2')
+        );
+    }
+
+    #[Test]
+    public function resolvesWebsiteValueByNumericWebsiteId()
+    {
+        $config = ScopeConfig::new()
+            ->withStoreManager(
+                StoreManager::new()
+                    ->withWebsite(Website::new(1, 'base'))
+            )
+            ->withWebsiteValue('base', 'some/path', 'base_value');
+
+        $this->assertEquals(
+            'base_value',
+            $config->getValue('some/path', ScopeInterface::SCOPE_WEBSITE, 1)
+        );
+        $this->assertEquals(
+            'base_value',
+            $config->getValue('some/path', ScopeInterface::SCOPE_WEBSITE, '1')
+        );
+    }
 }

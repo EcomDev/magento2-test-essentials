@@ -98,33 +98,21 @@ final class ScopeConfig implements ScopeConfigInterface
             $scopeCode = $scopeCode->getCode();
         }
 
-        $scopeCode = (string)$scopeCode;
-
-        $scope = match ($scopeType) {
-            ScopeInterface::SCOPE_WEBSITES => sprintf(
-                '%s/%s',
-                ScopeInterface::SCOPE_WEBSITES,
-                $scopeCode
-            ),
-            ScopeInterface::SCOPE_STORES => sprintf(
-                '%s/%s',
-                ScopeInterface::SCOPE_STORES,
-                $scopeCode
-            ),
-            default => ScopeConfigInterface::SCOPE_TYPE_DEFAULT,
-        };
-
-        $fallbackValue = match ($scopeType) {
-            ScopeInterface::SCOPE_WEBSITES => $this->getValue($path),
-            ScopeInterface::SCOPE_STORES => $this->getValue(
+        if ($scopeType === ScopeInterface::SCOPE_STORES) {
+            $store = $this->storeManager->getStore($scopeCode);
+            $scope = sprintf('%s/%s', ScopeInterface::SCOPE_STORES, $store->getCode());
+            $fallbackValue = $this->getValue(
                 $path,
                 ScopeInterface::SCOPE_WEBSITE,
-                $this->storeManager->getWebsite(
-                    $this->storeManager->getStore($scopeCode)->getWebsiteId()
-                )->getCode()
-            ),
-            default => null,
-        };
+                $this->storeManager->getWebsite($store->getWebsiteId())->getCode()
+            );
+        } elseif ($scopeType === ScopeInterface::SCOPE_WEBSITES) {
+            $scope = sprintf('%s/%s', ScopeInterface::SCOPE_WEBSITES, $this->resolveWebsiteCode($scopeCode));
+            $fallbackValue = $this->getValue($path);
+        } else {
+            $scope = ScopeConfigInterface::SCOPE_TYPE_DEFAULT;
+            $fallbackValue = null;
+        }
 
         $value = $this->data->getValueByPath($scope, $path);
 
@@ -133,6 +121,20 @@ final class ScopeConfig implements ScopeConfigInterface
         }
 
         return $value ?? $fallbackValue;
+    }
+
+    /**
+     * Resolves website scope code from null, numeric id, website object, or code string
+     *
+     * @param null|bool|int|string|\Magento\Store\Api\Data\WebsiteInterface $scopeCode
+     */
+    private function resolveWebsiteCode(mixed $scopeCode): string
+    {
+        if (is_string($scopeCode) && !is_numeric($scopeCode)) {
+            return $scopeCode;
+        }
+
+        return $this->storeManager->getWebsite($scopeCode)->getCode();
     }
 
     /**
