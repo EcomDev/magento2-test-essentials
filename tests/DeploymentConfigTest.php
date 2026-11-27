@@ -47,7 +47,6 @@ class DeploymentConfigTest extends TestCase
                     'password' => 'magento_pwd',
                     'dbname' => 'magento2',
                     'engine' => 'innodb',
-                    'initStatements' => 'SET NAMES utf8',
                     'active' => 1,
                     'driver_options' => [
                         Mysql::ATTR_SSL_VERIFY_SERVER_CERT => false
@@ -72,7 +71,6 @@ class DeploymentConfigTest extends TestCase
                     'password' => 'magento_pwd',
                     'dbname' => 'magento2_indexer',
                     'engine' => 'innodb',
-                    'initStatements' => 'SET NAMES utf8',
                     'active' => 1,
                     'driver_options' => [
                         Mysql::ATTR_SSL_VERIFY_SERVER_CERT => false

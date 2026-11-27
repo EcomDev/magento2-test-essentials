@@ -108,6 +108,43 @@ class IntegrationUtilityTest extends TestCase
         );
     }
 
+    #[Test]
+    public function autoDetectsConnectionCharsetAndCollation()
+    {
+        $connection = $this->connectionSettings();
+        $objectManager = IntegrationUtility::setupDatabaseObjects(
+            DeploymentConfig::new()
+                ->withDatabaseConnection(
+                    $connection->host,
+                    $connection->user,
+                    $connection->password,
+                    $connection->database
+                )
+        );
+
+        $adapter = $objectManager->get(ResourceConnection::class)->getConnection();
+
+        $this->assertEquals(
+            [
+                'character_set_client' => 'utf8mb4',
+                'character_set_connection' => 'utf8mb4',
+                'character_set_results' => 'utf8mb4',
+                'collation_connection' => 'utf8mb4_general_ci',
+            ],
+            $adapter->fetchPairs(
+                $adapter->quoteInto(
+                    'SHOW SESSION VARIABLES WHERE Variable_name IN (?)',
+                    [
+                        'character_set_client',
+                        'character_set_connection',
+                        'character_set_results',
+                        'collation_connection',
+                    ]
+                )
+            )
+        );
+    }
+
     private function connectionSettings(): DbConnectionSettings
     {
         $container = DbContainerBuilder::mysql()
