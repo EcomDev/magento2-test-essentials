@@ -331,4 +331,28 @@ class ScopeConfigTest extends TestCase
             $config->getValue('some/path', ScopeInterface::SCOPE_WEBSITE, '1')
         );
     }
+
+    #[Test]
+    public function overwritesScalarPathWithNestedPathInSameScope()
+    {
+        $config = ScopeConfig::new()
+            ->withDefaultValue('some/path', 'scalar_value')
+            ->withDefaultValue('some/path/nested', 'nested_value');
+
+        $this->assertEquals(
+            ['nested' => 'nested_value'],
+            $config->getValue('some/path')
+        );
+    }
+
+    #[Test]
+    public function returnsNullWhenTraversingThroughScalarValueWithNumericSegment()
+    {
+        $config = ScopeConfig::new()
+            ->withDefaultValue('some/path', 'hello');
+
+        $this->assertNull(
+            $config->getValue('some/path/0')
+        );
+    }
 }

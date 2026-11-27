@@ -29,6 +29,9 @@ final class ArrayConfig
         $data = $this->data;
         $current = &$data[$scope];
         foreach ($parts as $part) {
+            if (!is_array($current)) {
+                $current = [];
+            }
             $current = &$current[$part];
         }
         $current = $value;
@@ -44,7 +47,7 @@ final class ArrayConfig
         $parts = explode('/', $path);
         $current = $this->data[$scope] ?? [];
         foreach ($parts as $part) {
-            if (!isset($current[$part])) {
+            if (!is_array($current) || !isset($current[$part])) {
                 return null;
             }
             $current = $current[$part];
