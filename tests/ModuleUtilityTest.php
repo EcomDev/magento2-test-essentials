@@ -20,10 +20,44 @@ class ModuleUtilityTest extends TestCase
     }
 
     #[Test]
+    public function findsNestedFilePathInEtcDirectory()
+    {
+        $this->assertEquals(
+            realpath('vendor/magento/module-catalog/etc/frontend/di.xml'),
+            ModuleUtility::etcFile('Magento_Catalog', 'frontend/di.xml')
+        );
+    }
+
+    #[Test]
     public function errorsWhenFileDoesNotExist()
     {
         $this->expectException(InvalidArgumentException::class);
 
         ModuleUtility::etcFile('Magento_Catalog', 'some-unknown.xml');
+    }
+
+    #[Test]
+    public function errorsWhenModuleIsNotRegistered()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Module Unknown_Module is not registered');
+
+        ModuleUtility::etcFile('Unknown_Module', 'hosts');
+    }
+
+    #[Test]
+    public function errorsWhenFileEscapesEtcDirectory()
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        ModuleUtility::etcFile('Magento_Catalog', '../registration.php');
+    }
+
+    #[Test]
+    public function errorsWhenPathIsDirectory()
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        ModuleUtility::etcFile('Magento_Catalog', 'frontend');
     }
 }
