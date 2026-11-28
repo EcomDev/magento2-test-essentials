@@ -162,4 +162,19 @@ class StoreGroupTest extends TestCase
                 ->getExtensionAttributes()
         );
     }
+
+    #[Test]
+    public function castsNumericStringIdsInSetters()
+    {
+        $storeGroup = StoreGroup::new(1, 'one');
+        $storeGroup->setId('2')
+            ->setWebsiteId('3')
+            ->setDefaultStoreId('4')
+            ->setRootCategoryId('30');
+
+        $this->assertSame(2, $storeGroup->getId());
+        $this->assertSame(3, $storeGroup->getWebsiteId());
+        $this->assertSame(4, $storeGroup->getDefaultStoreId());
+        $this->assertSame(30, $storeGroup->getRootCategoryId());
+    }
 }

@@ -571,6 +571,21 @@ class StoreManagerTest extends TestCase
         $storesManager->setIsSingleStoreModeAllowed(false);
 
         $this->assertFalse($storesManager->isSingleStoreMode());
+        $this->assertFalse($storesManager->hasSingleStore());
+    }
+
+    #[Test]
+    public function respectsExplicitCurrentStoreInSingleStoreMode()
+    {
+        $storeManager = StoreManager::new()
+            ->withStore(Store::new(2, 'two'));
+
+        $storeManager->setCurrentStore(0);
+
+        $this->assertEquals(
+            Store::new(0, 'admin'),
+            $storeManager->getStore()
+        );
     }
 
     private function scope(int $id, string $code): ScopeInterface

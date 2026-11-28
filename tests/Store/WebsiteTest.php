@@ -118,4 +118,15 @@ class WebsiteTest extends TestCase
                 ->getExtensionAttributes()
         );
     }
+
+    #[Test]
+    public function castsNumericStringIdsInSetters()
+    {
+        $website = Website::new(1, 'one');
+        $website->setId('4')
+            ->setDefaultGroupId('3');
+
+        $this->assertSame(4, $website->getId());
+        $this->assertSame(3, $website->getDefaultGroupId());
+    }
 }

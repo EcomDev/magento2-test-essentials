@@ -62,7 +62,7 @@ final class Website implements WebsiteInterface
 
     public function setId($id): self
     {
-        $this->id = $id;
+        $this->id = (int)$id;
         return $this;
     }
     public function getCode(): string
@@ -93,7 +93,7 @@ final class Website implements WebsiteInterface
     }
     public function setDefaultGroupId($defaultGroupId): self
     {
-        $this->defaultGroupId = $defaultGroupId;
+        $this->defaultGroupId = (int)$defaultGroupId;
         return $this;
     }
 

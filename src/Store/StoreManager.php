@@ -55,6 +55,11 @@ final class StoreManager implements StoreManagerInterface
     private bool $isAllowedSingleStoreMode = true;
 
     /**
+     * Flag indicating whether current store was explicitly set
+     */
+    private bool $isCurrentStoreExplicit = false;
+
+    /**
      * Crates a new instance of store manager
      */
     public static function new(): self
@@ -75,7 +80,7 @@ final class StoreManager implements StoreManagerInterface
      */
     public function hasSingleStore(): bool
     {
-        return count($this->stores) < 3;
+        return $this->isAllowedSingleStoreMode && count($this->stores) < 3;
     }
 
     /**
@@ -92,7 +97,7 @@ final class StoreManager implements StoreManagerInterface
      */
     public function getStore($storeId = null): Store
     {
-        if ($storeId === null && $this->isSingleStoreMode()) {
+        if ($storeId === null && !$this->isCurrentStoreExplicit && $this->isSingleStoreMode()) {
             end($this->stores);
             $storeId = key($this->stores);
             reset($this->stores);
@@ -199,6 +204,7 @@ final class StoreManager implements StoreManagerInterface
     public function reinitStores(): void
     {
         $this->currentStore = 0;
+        $this->isCurrentStoreExplicit = false;
     }
 
     /**
@@ -264,11 +270,13 @@ final class StoreManager implements StoreManagerInterface
         // @phpstan-ignore-next-line
         if ($store === null) {
             $this->currentStore = $store;
+            $this->isCurrentStoreExplicit = true;
             return;
         }
 
         $store = $this->getStore($store);
         $this->currentStore = $store->getId();
+        $this->isCurrentStoreExplicit = true;
     }
 
     /**

@@ -43,7 +43,7 @@ final class StoreGroup implements GroupInterface
 
     public function setId($id): self
     {
-        $this->id = $id;
+        $this->id = (int)$id;
         return $this;
     }
 
@@ -54,7 +54,7 @@ final class StoreGroup implements GroupInterface
 
     public function setWebsiteId($websiteId): self
     {
-        $this->websiteId = $websiteId;
+        $this->websiteId = (int)$websiteId;
         return $this;
     }
 
@@ -65,7 +65,7 @@ final class StoreGroup implements GroupInterface
 
     public function setRootCategoryId($rootCategoryId): self
     {
-        $this->rootCategoryId = $rootCategoryId;
+        $this->rootCategoryId = (int)$rootCategoryId;
         return $this;
     }
 
@@ -76,7 +76,7 @@ final class StoreGroup implements GroupInterface
 
     public function setDefaultStoreId($defaultStoreId)
     {
-        $this->defaultStoreId = $defaultStoreId;
+        $this->defaultStoreId = (int)$defaultStoreId;
         return $this;
     }
 
