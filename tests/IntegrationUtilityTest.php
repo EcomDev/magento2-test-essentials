@@ -5,9 +5,15 @@ namespace EcomDev\Magento2TestEssentials;
 use EcomDev\TestContainers\MagentoData\DbConnectionSettings;
 use EcomDev\TestContainers\MagentoData\DbContainerBuilder;
 use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\DB\LoggerInterface;
+use Magento\Framework\DB\Logger\Quiet;
+use Magento\Framework\Serialize\Serializer\Json;
+use Magento\Framework\Serialize\SerializerInterface;
 use Magento\Framework\Setup\Declaration\Schema\Sharding;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface as PsrLoggerInterface;
+use Psr\Log\NullLogger;
 
 class IntegrationUtilityTest extends TestCase
 {
@@ -143,6 +149,26 @@ class IntegrationUtilityTest extends TestCase
                 )
             )
         );
+    }
+
+    #[Test]
+    public function preservesPreRegisteredServicesWhenSettingUpDatabaseObjects()
+    {
+        $customDbLogger = new Quiet();
+        $customPsrLogger = new NullLogger();
+        $customSerializer = new Json();
+
+        $objectManager = IntegrationUtility::withSetupDatabaseObjects(
+            ObjectManager::new()
+                ->withObject(LoggerInterface::class, $customDbLogger)
+                ->withObject(PsrLoggerInterface::class, $customPsrLogger)
+                ->withObject(SerializerInterface::class, $customSerializer),
+            DeploymentConfig::new()
+        );
+
+        $this->assertSame($customDbLogger, $objectManager->get(LoggerInterface::class));
+        $this->assertSame($customPsrLogger, $objectManager->get(PsrLoggerInterface::class));
+        $this->assertSame($customSerializer, $objectManager->get(SerializerInterface::class));
     }
 
     private function connectionSettings(): DbConnectionSettings

@@ -56,9 +56,9 @@ final class IntegrationUtility
                 static fn ($objectManager, $arguments) => $objectManager
                     ->create(ConnectionFactory::class, $arguments)
             )
-            ->withObject(LoggerInterface::class, new Quiet())
-            ->withObject(PsrLoggerInterface::class, new NullLogger())
-            ->withObject(SerializerInterface::class, new Json())
+            ->withDefaultObject(LoggerInterface::class, new Quiet())
+            ->withDefaultObject(PsrLoggerInterface::class, new NullLogger())
+            ->withDefaultObject(SerializerInterface::class, new Json())
             ->withFactory(SelectRenderer::class, static fn ($objectManager) =>
                 // @phpstan-ignore argument.type
                 new SelectRenderer([

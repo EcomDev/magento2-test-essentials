@@ -384,4 +384,33 @@ class ObjectManagerTest extends TestCase
             $updated->get(ObjectWithOptionalDependencyTwo::class)
         );
     }
+
+    #[Test]
+    public function registersDefaultObjectWhenNotConfigured()
+    {
+        $instance = new DependencyOne();
+
+        $objectManager = ObjectManager::new()
+            ->withDefaultObject(DependencyOne::class, $instance);
+
+        $this->assertSame($instance, $objectManager->get(DependencyOne::class));
+    }
+
+    #[Test]
+    public function doesNotOverwriteExistingObjectOrFactoryWithDefaultObject()
+    {
+        $existing = new DependencyOne();
+        $fallback = new DependencyOne();
+
+        $withObject = ObjectManager::new()
+            ->withObject(DependencyOne::class, $existing)
+            ->withDefaultObject(DependencyOne::class, $fallback);
+
+        $withFactory = ObjectManager::new()
+            ->withFactory(DependencyOne::class, static fn () => $existing)
+            ->withDefaultObject(DependencyOne::class, $fallback);
+
+        $this->assertSame($existing, $withObject->get(DependencyOne::class));
+        $this->assertSame($existing, $withFactory->get(DependencyOne::class));
+    }
 }

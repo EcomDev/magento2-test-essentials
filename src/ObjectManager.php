@@ -121,6 +121,23 @@ final class ObjectManager implements ObjectManagerInterface
     }
 
     /**
+     * Adds a fallback object to internal registries when not already configured
+     *
+     * @param class-string<T> $type
+     * @param T $instance
+     *
+     * @template T of object
+     */
+    public function withDefaultObject(string $type, object $instance): self
+    {
+        if (isset($this->instances[$type]) || isset($this->factories[$type])) {
+            return $this;
+        }
+
+        return $this->withObject($type, $instance);
+    }
+
+    /**
      * Adds a factory for a specific type an object manager
      *
      * @param callable(ObjectManager, array<string,mixed>): T $factory
