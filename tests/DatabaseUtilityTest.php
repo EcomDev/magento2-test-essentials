@@ -123,6 +123,59 @@ class DatabaseUtilityTest extends TestCase
     }
 
     #[Test]
+    public function ignoresEmptyDataWhenPopulatingTable()
+    {
+        $this->databaseUtility->populateTable('store', ['store_id', 'code'], []);
+
+        $this->assertEquals(
+            [
+                [0, 'admin'],
+                [1, 'default'],
+            ],
+            $this->databaseUtility->tableData('store', ['store_id', 'code'])
+        );
+    }
+
+    #[Test]
+    public function handlesNullValuesWhenPopulatingAndReadingTable()
+    {
+        $this->databaseUtility->populateTable(
+            'core_config_data',
+            ['scope', 'scope_id', 'path', 'value'],
+            [
+                ['default', 0, 'test/null/value', null],
+            ]
+        );
+
+        $this->assertSame(
+            [
+                ['test/null/value', null],
+            ],
+            $this->databaseUtility->tableData(
+                'core_config_data',
+                ['path', 'value'],
+                ['path = ?' => 'test/null/value']
+            )
+        );
+    }
+
+    #[Test]
+    public function ordersTableDataWhenOrderProvided()
+    {
+        $this->assertSame(
+            [
+                [1, 'default'],
+                [0, 'admin'],
+            ],
+            $this->databaseUtility->tableData(
+                'store',
+                ['store_id', 'code'],
+                order: ['store_id DESC']
+            )
+        );
+    }
+
+    #[Test]
     public function sharesDatabaseConnectionWithObjectManager()
     {
         $resourceConnection = $this->objectManager->get(ResourceConnection::class);

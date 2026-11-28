@@ -34,7 +34,7 @@ final readonly class DatabaseUtility
      * Populate table with data
      *
      * @param list<string> $columns
-     * @param list<list<scalar>> $data
+     * @param list<list<scalar|null>> $data
      */
     public function populateTable(
         string $tableName,
@@ -42,6 +42,10 @@ final readonly class DatabaseUtility
         array $data,
         string $connectionName = ResourceConnection::DEFAULT_CONNECTION
     ): void {
+        if ($data === []) {
+            return;
+        }
+
         $this->connection($connectionName)
             ->insertArray(
                 $this->resourceConnection->getTableName($tableName),
@@ -54,15 +58,17 @@ final readonly class DatabaseUtility
      * Fetches table data from table
      *
      * @param list<string> $columns
-     * @param array<string, scalar|array<scalar>> $conditions
+     * @param array<string, scalar|null|array<scalar>> $conditions
+     * @param list<string> $order
      *
-     * @return list<list<scalar>>
+     * @return list<list<scalar|null>>
      */
     public function tableData(
         string $tableName,
         array $columns,
         array $conditions = [],
-        string $connectionName = ResourceConnection::DEFAULT_CONNECTION
+        string $connectionName = ResourceConnection::DEFAULT_CONNECTION,
+        array $order = []
     ): array {
         $connection = $this->connection($connectionName);
         $previousStringify = $this->disableStringify($connection);
@@ -74,6 +80,10 @@ final readonly class DatabaseUtility
             foreach ($conditions as $condition => $value) {
                 // @phpstan-ignore-next-line
                 $select->where($condition, $value);
+            }
+
+            if ($order !== []) {
+                $select->order($order);
             }
 
             $result = [];
