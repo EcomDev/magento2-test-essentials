@@ -473,6 +473,27 @@ class DatabaseUtilityTest extends TestCase
         });
     }
 
+    #[Test]
+    public function explainsSelectQuery()
+    {
+        $connection = $this->objectManager->get(ResourceConnection::class)->getConnection();
+        $select = $connection->select()
+            ->from('catalog_product_entity', ['entity_id'])
+            ->where('entity_id = ?', 1);
+
+        $plan = $this->databaseUtility->explain($select);
+
+        $this->assertTrue($plan->usesIndex('catalog_product_entity', 'PRIMARY'));
+    }
+
+    #[Test]
+    public function explainsRawSqlQuery()
+    {
+        $plan = $this->databaseUtility->explain('SELECT * FROM store');
+
+        $this->assertTrue($plan->hasFullTableScan());
+    }
+
     private function dbConnection(): PDO
     {
         return $this->objectManager

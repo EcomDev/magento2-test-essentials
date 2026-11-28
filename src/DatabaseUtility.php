@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EcomDev\Magento2TestEssentials;
 
+use EcomDev\Magento2TestEssentials\Database\QueryPlan;
 use EcomDev\Magento2TestEssentials\Database\TableDiff;
 use EcomDev\Magento2TestEssentials\Database\TableSnapshot;
 use LogicException;
@@ -264,6 +265,25 @@ final readonly class DatabaseUtility
         $after = $this->snapshot($tableName, $columns, $conditions, $connectionName, $order);
 
         return $before->diff($after);
+    }
+
+    /**
+     * Runs tabular EXPLAIN on a Select or SQL string and returns a QueryPlan value object
+     */
+    public function explain(
+        Select|string $query,
+        string $connectionName = ResourceConnection::DEFAULT_CONNECTION
+    ): QueryPlan {
+        $connection = $this->connection($connectionName);
+
+        /**
+         * Magento fetchAll returns list of associative EXPLAIN rows
+         *
+         * @var list<array<string, mixed>> $rows
+         */
+        $rows = $connection->fetchAll('EXPLAIN ' . $query);
+
+        return QueryPlan::fromRows($rows);
     }
 
     /**
