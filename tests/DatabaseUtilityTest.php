@@ -352,6 +352,56 @@ class DatabaseUtilityTest extends TestCase
         );
     }
 
+    #[Test]
+    public function countsRowsAndChecksRowExistence()
+    {
+        $this->assertSame(2, $this->databaseUtility->countRows('store'));
+        $this->assertSame(1, $this->databaseUtility->countRows('store', ['code = ?' => 'admin']));
+        $this->assertTrue($this->databaseUtility->rowExists('store', ['code = ?' => 'default']));
+        $this->assertFalse($this->databaseUtility->rowExists('store', ['code = ?' => 'missing']));
+    }
+
+    #[Test]
+    public function supportsIsNullConditionsAcrossQueryAndDeleteHelpers()
+    {
+        $this->databaseUtility->inTransaction(function (DatabaseUtility $database): void {
+            $database->populateTable(
+                'core_config_data',
+                ['scope', 'scope_id', 'path', 'value'],
+                [
+                    ['default', 0, 'test/is_null/one', null],
+                    ['default', 0, 'test/is_null/two', 'non_null'],
+                ]
+            );
+
+            $this->assertSame(
+                [['test/is_null/one']],
+                $database->tableData(
+                    'core_config_data',
+                    ['path'],
+                    ['path LIKE ?' => 'test/is_null/%', 'value IS NULL' => null]
+                )
+            );
+
+            $this->assertSame(
+                1,
+                $database->countRows('core_config_data', ['path LIKE ?' => 'test/is_null/%', 'value IS NULL'])
+            );
+            $this->assertTrue(
+                $database->rowExists('core_config_data', ['path LIKE ?' => 'test/is_null/%', 'value IS NULL'])
+            );
+
+            $deleted = $database->deleteRows(
+                'core_config_data',
+                ['path LIKE ?' => 'test/is_null/%', 'value IS NULL']
+            );
+            $this->assertSame(1, $deleted);
+            $this->assertFalse(
+                $database->rowExists('core_config_data', ['path LIKE ?' => 'test/is_null/%', 'value IS NULL'])
+            );
+        });
+    }
+
     private function dbConnection(): PDO
     {
         return $this->objectManager

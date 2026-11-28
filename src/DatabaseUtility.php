@@ -8,6 +8,8 @@ use LogicException;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\DB\Adapter\AdapterInterface;
 use Magento\Framework\DB\Adapter\Pdo\Mysql;
+use Magento\Framework\DB\Select;
+use Magento\Framework\DB\Sql\Expression;
 use PDO;
 use Throwable;
 
@@ -60,7 +62,7 @@ final readonly class DatabaseUtility
      * Fetches table data from table
      *
      * @param list<string> $columns
-     * @param array<string, scalar|null|array<scalar>> $conditions
+     * @param array<int|string, scalar|null|array<scalar>> $conditions
      * @param list<string> $order
      *
      * @return list<list<scalar|null>>
@@ -79,10 +81,7 @@ final readonly class DatabaseUtility
             $select = $connection->select()
                 ->from($this->resourceConnection->getTableName($tableName), $columns);
 
-            foreach ($conditions as $condition => $value) {
-                // @phpstan-ignore-next-line
-                $select->where($condition, $value);
-            }
+            $this->applyConditions($select, $conditions);
 
             if ($order !== []) {
                 $select->order($order);
@@ -173,7 +172,7 @@ final readonly class DatabaseUtility
     /**
      * Deletes rows matching conditions and returns affected row count
      *
-     * @param array<string, scalar|null|array<scalar>> $conditions
+     * @param array<int|string, scalar|null|array<scalar>> $conditions
      */
     public function deleteRows(
         string $tableName,
@@ -182,6 +181,63 @@ final readonly class DatabaseUtility
     ): int {
         return $this->connection($connectionName)
             ->delete($this->resourceConnection->getTableName($tableName), $conditions);
+    }
+
+    /**
+     * Counts rows matching conditions
+     *
+     * @param array<int|string, scalar|null|array<scalar>> $conditions
+     */
+    public function countRows(
+        string $tableName,
+        array $conditions = [],
+        string $connectionName = ResourceConnection::DEFAULT_CONNECTION
+    ): int {
+        $connection = $this->connection($connectionName);
+        $select = $connection->select()
+            ->from($this->resourceConnection->getTableName($tableName), ['COUNT(*)']);
+
+        $this->applyConditions($select, $conditions);
+
+        return (int)$connection->fetchOne($select);
+    }
+
+    /**
+     * Checks whether at least one row matches conditions
+     *
+     * @param array<int|string, scalar|null|array<scalar>> $conditions
+     */
+    public function rowExists(
+        string $tableName,
+        array $conditions = [],
+        string $connectionName = ResourceConnection::DEFAULT_CONNECTION
+    ): bool {
+        $connection = $this->connection($connectionName);
+        $select = $connection->select()
+            ->from($this->resourceConnection->getTableName($tableName), [new Expression('1')])
+            ->limit(1);
+
+        $this->applyConditions($select, $conditions);
+
+        return (bool)$connection->fetchOne($select);
+    }
+
+    /**
+     * Applies Magento-style conditions (including list-style raw conditions) to a Select
+     *
+     * @param array<int|string, scalar|null|array<scalar>> $conditions
+     */
+    private function applyConditions(Select $select, array $conditions): void
+    {
+        foreach ($conditions as $condition => $value) {
+            if (is_int($condition) && is_string($value)) {
+                $select->where($value);
+                continue;
+            }
+
+            // @phpstan-ignore-next-line
+            $select->where($condition, $value);
+        }
     }
 
     /**
