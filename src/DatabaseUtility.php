@@ -108,8 +108,13 @@ final readonly class DatabaseUtility
      */
     private function connection(string $connectionName): AdapterInterface
     {
-        // @phpstan-ignore-next-line
-        return $this->resourceConnection->getConnection($connectionName);
+        /**
+         * Magento always returns MySQL connection
+         *
+         * @var Mysql $connection
+         */
+        $connection = $this->resourceConnection->getConnection($connectionName);
+        return $connection;
     }
 
     /**
@@ -129,22 +134,16 @@ final readonly class DatabaseUtility
      */
     private function stringifyAttribute(AdapterInterface $adapter, bool $value): bool
     {
-        $connection = $this->pdo($adapter);
-        $previousValue = (bool)$connection->getAttribute(PDO\Mysql::ATTR_STRINGIFY_FETCHES);
-        $connection->setAttribute(PDO\Mysql::ATTR_STRINGIFY_FETCHES, $value);
+        /**
+         * Connection always PDO in Magento
+         *
+         * @var PDO $pdoConnection
+         */
+        $pdoConnection = $adapter->getConnection();
+        $previousValue = (bool)$pdoConnection->getAttribute(PDO\Mysql::ATTR_STRINGIFY_FETCHES);
+        $pdoConnection->setAttribute(PDO\Mysql::ATTR_STRINGIFY_FETCHES, $value);
 
         return $previousValue;
-    }
-
-    /**
-     * Returns underlying PDO connection from adapter
-     *
-     * @param Mysql $adapter
-     */
-    private function pdo(AdapterInterface $adapter): PDO
-    {
-        // @phpstan-ignore-next-line
-        return $adapter->getConnection();
     }
 
     /**
