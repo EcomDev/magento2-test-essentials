@@ -9,10 +9,13 @@ declare(strict_types=1);
 
 namespace EcomDev\Magento2TestEssentials;
 
+use EcomDev\Magento2TestEssentials\ObjectManager\DatabaseConfiguration;
 use EcomDev\Magento2TestEssentials\Store\Store;
 use EcomDev\Magento2TestEssentials\Store\StoreManager;
 use EcomDev\Magento2TestEssentials\Store\Website;
+use EcomDev\TestContainers\MagentoData\DbContainerBuilder;
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\App\ScopeInterface as AppScope;
 use Magento\Store\Model\ScopeInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -353,6 +356,60 @@ class ScopeConfigTest extends TestCase
 
         $this->assertNull(
             $config->getValue('some/path/0')
+        );
+    }
+
+    #[Test]
+    public function hydratesFromDatabaseAndSupportsChainedOverrides()
+    {
+        $container = DbContainerBuilder::mysql()
+            ->withMagentoVersion('2.4.9')
+            ->build();
+
+        $connectionSettings = $container->getConnectionSettings();
+        $objectManager = ObjectManager::new()->withConfiguration(
+            DatabaseConfiguration::new(
+                DeploymentConfig::new()->withDatabaseConnection(
+                    $connectionSettings->host,
+                    $connectionSettings->user,
+                    $connectionSettings->password,
+                    $connectionSettings->database
+                )
+            )
+        );
+
+        $connection = $objectManager->get(ResourceConnection::class)->getConnection();
+        $connection->insertMultiple('core_config_data', [
+            [
+                'scope' => ScopeConfigInterface::SCOPE_TYPE_DEFAULT,
+                'scope_id' => 0,
+                'path' => 'test_section/group/default_field',
+                'value' => 'db_default',
+            ],
+            [
+                'scope' => ScopeInterface::SCOPE_WEBSITES,
+                'scope_id' => 1,
+                'path' => 'test_section/group/website_field',
+                'value' => 'db_website',
+            ],
+            [
+                'scope' => ScopeInterface::SCOPE_STORES,
+                'scope_id' => 1,
+                'path' => 'test_section/group/store_field',
+                'value' => 'db_store',
+            ],
+        ]);
+
+        $scopeConfig = ScopeConfig::fromDatabase($objectManager)
+            ->withDefaultValue('test_section/group/default_field', 'override_default');
+
+        $this->assertEquals(
+            [
+                'default_field' => 'override_default',
+                'website_field' => 'db_website',
+                'store_field' => 'db_store',
+            ],
+            $scopeConfig->getValue('test_section/group', ScopeInterface::SCOPE_STORE, 'default')
         );
     }
 }

@@ -6,6 +6,7 @@ namespace EcomDev\Magento2TestEssentials;
 
 use EcomDev\Magento2TestEssentials\Store\StoreManager;
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\App\ResourceConnection;
 use Magento\Store\Model\ScopeInterface;
 use Magento\Framework\App\ScopeInterface as AppScope;
 
@@ -26,6 +27,48 @@ final class ScopeConfig implements ScopeConfigInterface
     public static function new(): self
     {
         return new self(StoreManager::new(), ArrayConfig::new());
+    }
+
+    /**
+     * Hydrates a scoped config from the database
+     */
+    public static function fromDatabase(ObjectManager $objectManager): self
+    {
+        $storeManager = StoreManager::fromDatabase($objectManager);
+        $resourceConnection = $objectManager->get(ResourceConnection::class);
+        $connection = $resourceConnection->getConnection();
+
+        $rows = $connection->fetchAll(
+            $connection->select()->from(
+                $resourceConnection->getTableName('core_config_data'),
+                ['scope', 'scope_id', 'path', 'value']
+            )
+        );
+
+        $scopeConfig = self::new()->withStoreManager($storeManager);
+
+        foreach ($rows as $row) {
+            $scope = (string)$row['scope'];
+            $scopeId = (int)$row['scope_id'];
+            $path = (string)$row['path'];
+            $value = $row['value'];
+
+            $scopeConfig = match ($scope) {
+                ScopeInterface::SCOPE_STORES => $scopeConfig->withStoreValue(
+                    $storeManager->getStore($scopeId)->getCode(),
+                    $path,
+                    $value
+                ),
+                ScopeInterface::SCOPE_WEBSITES => $scopeConfig->withWebsiteValue(
+                    $storeManager->getWebsite($scopeId)->getCode(),
+                    $path,
+                    $value
+                ),
+                default => $scopeConfig->withDefaultValue($path, $value),
+            };
+        }
+
+        return $scopeConfig;
     }
 
     /**

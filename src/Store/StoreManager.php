@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace EcomDev\Magento2TestEssentials\Store;
 
+use EcomDev\Magento2TestEssentials\ObjectManager;
+use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Store\Api\Data\GroupInterface;
 use Magento\Store\Api\Data\StoreInterface;
@@ -69,6 +71,72 @@ final class StoreManager implements StoreManagerInterface
             ->withWebsite(Website::new(0, 'admin'))
             ->withStore(Store::new(0, 'admin'))
             ->withGroup(StoreGroup::new(0, 'admin'));
+    }
+
+    /**
+     * Hydrates a store manager from the database
+     */
+    public static function fromDatabase(ObjectManager $objectManager): self
+    {
+        $resourceConnection = $objectManager->get(ResourceConnection::class);
+        $connection = $resourceConnection->getConnection();
+
+        $storeManager = self::new();
+
+        $websites = $connection->fetchAll(
+            $connection->select()->from(
+                $resourceConnection->getTableName('store_website'),
+                ['website_id', 'code', 'name', 'default_group_id', 'is_default']
+            )
+        );
+
+        foreach ($websites as $row) {
+            $websiteId = (int)$row['website_id'];
+            $website = Website::new($websiteId, (string)$row['code'])
+                ->withName((string)$row['name'])
+                ->withDefaultGroup((int)$row['default_group_id']);
+
+            $storeManager = $storeManager->withWebsite($website);
+            if ((int)($row['is_default'] ?? 0) === 1) {
+                $storeManager = $storeManager->withDefaultWebsite($websiteId);
+            }
+        }
+
+        $groups = $connection->fetchAll(
+            $connection->select()->from(
+                $resourceConnection->getTableName('store_group'),
+                ['group_id', 'website_id', 'name', 'root_category_id', 'default_store_id', 'code']
+            )
+        );
+
+        foreach ($groups as $row) {
+            $group = StoreGroup::new((int)$row['group_id'], (string)$row['code'])
+                ->setName((string)$row['name'])
+                ->setWebsiteId((int)$row['website_id'])
+                ->setRootCategoryId((int)$row['root_category_id'])
+                ->setDefaultStoreId((int)$row['default_store_id']);
+
+            $storeManager = $storeManager->withGroup($group);
+        }
+
+        $stores = $connection->fetchAll(
+            $connection->select()->from(
+                $resourceConnection->getTableName('store'),
+                ['store_id', 'code', 'website_id', 'group_id', 'name', 'is_active']
+            )
+        );
+
+        foreach ($stores as $row) {
+            $store = Store::new((int)$row['store_id'], (string)$row['code'])
+                ->setName((string)$row['name'])
+                ->setWebsiteId((int)$row['website_id'])
+                ->setStoreGroupId((int)$row['group_id'])
+                ->setIsActive((int)$row['is_active']);
+
+            $storeManager = $storeManager->withStore($store);
+        }
+
+        return $storeManager;
     }
 
     public function setIsSingleStoreModeAllowed($value)

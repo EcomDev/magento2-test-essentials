@@ -9,6 +9,10 @@ declare(strict_types=1);
 
 namespace EcomDev\Magento2TestEssentials\Store;
 
+use EcomDev\Magento2TestEssentials\DeploymentConfig;
+use EcomDev\Magento2TestEssentials\ObjectManager;
+use EcomDev\Magento2TestEssentials\ObjectManager\DatabaseConfiguration;
+use EcomDev\TestContainers\MagentoData\DbContainerBuilder;
 use Magento\Framework\Exception\NoSuchEntityException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -585,5 +589,60 @@ class StoreManagerTest extends TestCase
             Store::new(0, 'admin'),
             $storeManager->getStore()
         );
+    }
+
+    #[Test]
+    public function hydratesFromDatabase()
+    {
+        $container = DbContainerBuilder::mysql()
+            ->withMagentoVersion('2.4.9')
+            ->build();
+
+        $connection = $container->getConnectionSettings();
+        $objectManager = ObjectManager::new()->withConfiguration(
+            DatabaseConfiguration::new(
+                DeploymentConfig::new()->withDatabaseConnection(
+                    $connection->host,
+                    $connection->user,
+                    $connection->password,
+                    $connection->database
+                )
+            )
+        );
+
+        $expected = StoreManager::new()
+            ->withWebsite(Website::new(0, 'admin')->withName('Admin')->withDefaultGroup(0))
+            ->withWebsite(Website::new(1, 'base')->withName('Main Website')->withDefaultGroup(1))
+            ->withDefaultWebsite(1)
+            ->withGroup(
+                StoreGroup::new(0, 'default')
+                    ->setName('Default')
+                    ->setWebsiteId(0)
+                    ->setRootCategoryId(0)
+                    ->setDefaultStoreId(0)
+            )
+            ->withGroup(
+                StoreGroup::new(1, 'main_website_store')
+                    ->setName('Main Website Store')
+                    ->setWebsiteId(1)
+                    ->setRootCategoryId(2)
+                    ->setDefaultStoreId(1)
+            )
+            ->withStore(
+                Store::new(0, 'admin')
+                    ->setName('Admin')
+                    ->setWebsiteId(0)
+                    ->setStoreGroupId(0)
+                    ->setIsActive(1)
+            )
+            ->withStore(
+                Store::new(1, 'default')
+                    ->setName('Default Store View')
+                    ->setWebsiteId(1)
+                    ->setStoreGroupId(1)
+                    ->setIsActive(1)
+            );
+
+        $this->assertEquals($expected, StoreManager::fromDatabase($objectManager));
     }
 }

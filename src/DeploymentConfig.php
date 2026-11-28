@@ -66,6 +66,11 @@ final class DeploymentConfig extends MagentoDeploymentConfig
         return $this->withSetting('db/table_prefix', $prefix);
     }
 
+    public function withResourceConnection(string $resourceName, string $connectionName): self
+    {
+        return $this->withSetting(sprintf('resource/%s/connection', $resourceName), $connectionName);
+    }
+
     private function databaseSettingPath(string $connectionName, string $path): string
     {
         return sprintf('db/connection/%s/%s', $connectionName, $path);
