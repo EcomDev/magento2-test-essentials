@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace EcomDev\Magento2TestEssentials;
 
+use LogicException;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\DB\Adapter\AdapterInterface;
 use Magento\Framework\DB\Adapter\Pdo\Mysql;
 use PDO;
+use Throwable;
 
 final readonly class DatabaseUtility
 {
@@ -102,6 +104,87 @@ final readonly class DatabaseUtility
     }
 
     /**
+     * Executes callback inside a database transaction and always rolls back afterwards
+     *
+     * @param callable(self): T $callback
+     *
+     * @return   T
+     * @template T
+     */
+    public function inTransaction(
+        callable $callback,
+        string $connectionName = ResourceConnection::DEFAULT_CONNECTION
+    ): mixed {
+        $connection = $this->connection($connectionName);
+        $connection->beginTransaction();
+        $thrown = false;
+
+        try {
+            return $callback($this);
+        } catch (Throwable $exception) {
+            $thrown = true;
+            throw $exception;
+        } finally {
+            if ($this->dbConnection($connection)->inTransaction()) {
+                $connection->rollBack();
+            } elseif (!$thrown) {
+                throw new LogicException('Transaction was implicitly committed before rollback');
+            }
+        }
+    }
+
+    /**
+     * Executes callback with MySQL foreign key checks temporarily disabled
+     *
+     * @param callable(self): T $callback
+     *
+     * @return   T
+     * @template T
+     */
+    public function withoutForeignKeyChecks(
+        callable $callback,
+        string $connectionName = ResourceConnection::DEFAULT_CONNECTION
+    ): mixed {
+        $connection = $this->connection($connectionName);
+        $currentSetting = (int)$connection->fetchOne('SELECT @@FOREIGN_KEY_CHECKS');
+        $statement = $connection->prepare('SET FOREIGN_KEY_CHECKS = ?');
+        $statement->bindValue(1, 0, PDO::PARAM_INT);
+        $statement->execute();
+
+        try {
+            return $callback($this);
+        } finally {
+            $statement->bindValue(1, $currentSetting, PDO::PARAM_INT);
+            $statement->execute();
+        }
+    }
+
+    /**
+     * Truncates a table
+     */
+    public function truncateTable(
+        string $tableName,
+        string $connectionName = ResourceConnection::DEFAULT_CONNECTION
+    ): void {
+        $this->connection($connectionName)
+            ->truncateTable($this->resourceConnection->getTableName($tableName));
+    }
+
+    /**
+     * Deletes rows matching conditions and returns affected row count
+     *
+     * @param array<string, scalar|null|array<scalar>> $conditions
+     */
+    public function deleteRows(
+        string $tableName,
+        array $conditions = [],
+        string $connectionName = ResourceConnection::DEFAULT_CONNECTION
+    ): int {
+        return $this->connection($connectionName)
+            ->delete($this->resourceConnection->getTableName($tableName), $conditions);
+    }
+
+    /**
      * Wrapper for connection retrieval with proper type hint
      *
      * @return Mysql
@@ -134,16 +217,28 @@ final readonly class DatabaseUtility
      */
     private function stringifyAttribute(AdapterInterface $adapter, bool $value): bool
     {
+        $connection = $this->dbConnection($adapter);
+        $previousValue = (bool)$connection->getAttribute(PDO\Mysql::ATTR_STRINGIFY_FETCHES);
+        $connection->setAttribute(PDO\Mysql::ATTR_STRINGIFY_FETCHES, $value);
+
+        return $previousValue;
+    }
+
+    /**
+     * Returns underlying PDO connection from adapter
+     *
+     * @param Mysql $adapter
+     */
+    private function dbConnection(AdapterInterface $adapter): PDO
+    {
         /**
-         * Connection always PDO in Magento
+         * Connection is always PDO in Magento
          *
          * @var PDO $pdoConnection
          */
         $pdoConnection = $adapter->getConnection();
-        $previousValue = (bool)$pdoConnection->getAttribute(PDO\Mysql::ATTR_STRINGIFY_FETCHES);
-        $pdoConnection->setAttribute(PDO\Mysql::ATTR_STRINGIFY_FETCHES, $value);
 
-        return $previousValue;
+        return $pdoConnection;
     }
 
     /**

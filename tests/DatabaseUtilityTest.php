@@ -11,10 +11,12 @@ namespace EcomDev\Magento2TestEssentials;
 
 use EcomDev\TestContainers\MagentoData\DbContainer;
 use EcomDev\TestContainers\MagentoData\DbContainerBuilder;
+use LogicException;
 use Magento\Framework\App\ResourceConnection;
 use PDO;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Zend_Db_Statement_Exception;
 
 class DatabaseUtilityTest extends TestCase
@@ -230,6 +232,124 @@ class DatabaseUtilityTest extends TestCase
         $this->databaseUtility->tableData('store', ['store_id', 'code']);
 
         $this->assertFalse((bool)$connection->getAttribute(PDO\Mysql::ATTR_STRINGIFY_FETCHES));
+    }
+
+    #[Test]
+    public function rollsBackChangesAfterInTransactionCallback()
+    {
+        $result = $this->databaseUtility->inTransaction(function (DatabaseUtility $database): string {
+            $database->populateTable(
+                'catalog_product_entity',
+                ['sku', 'type_id', 'attribute_set_id'],
+                [['tx_rollback_sku', 'simple', 11]]
+            );
+
+            $this->assertCount(
+                1,
+                $database->tableData(
+                    'catalog_product_entity',
+                    ['sku'],
+                    ['sku = ?' => 'tx_rollback_sku']
+                )
+            );
+
+            return 'done';
+        });
+
+        $this->assertSame('done', $result);
+        $this->assertSame(
+            [],
+            $this->databaseUtility->tableData(
+                'catalog_product_entity',
+                ['sku'],
+                ['sku = ?' => 'tx_rollback_sku']
+            )
+        );
+    }
+
+    #[Test]
+    public function rollsBackTransactionWhenCallbackThrows()
+    {
+        try {
+            $this->databaseUtility->inTransaction(function (DatabaseUtility $database): void {
+                $database->populateTable(
+                    'catalog_product_entity',
+                    ['sku', 'type_id', 'attribute_set_id'],
+                    [['tx_exception_sku', 'simple', 11]]
+                );
+
+                throw new RuntimeException('error');
+            });
+
+            $this->fail('Expected RuntimeException to be rethrown');
+        } catch (RuntimeException) {
+        }
+
+        $this->assertSame(
+            [],
+            $this->databaseUtility->tableData(
+                'catalog_product_entity',
+                ['sku'],
+                ['sku = ?' => 'tx_exception_sku']
+            )
+        );
+    }
+
+    #[Test]
+    public function errorsWhenTransactionIsImplicitlyCommittedByDdl()
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessageIs('Transaction was implicitly committed before rollback');
+
+        $this->databaseUtility->inTransaction(function (): void {
+            $this->dbConnection()->exec('TRUNCATE TABLE catalog_product_index_price_tmp');
+        });
+    }
+
+    #[Test]
+    public function disablesAndRestoresForeignKeyChecks()
+    {
+        $connection = $this->objectManager->get(ResourceConnection::class)->getConnection();
+        $this->assertSame('1', $connection->fetchOne('SELECT @@FOREIGN_KEY_CHECKS'));
+
+        $result = $this->databaseUtility->withoutForeignKeyChecks(function () use ($connection): string {
+            $this->assertSame('0', $connection->fetchOne('SELECT @@FOREIGN_KEY_CHECKS'));
+            return 'ok';
+        });
+
+        $this->assertSame('ok', $result);
+        $this->assertSame('1', $connection->fetchOne('SELECT @@FOREIGN_KEY_CHECKS'));
+    }
+
+    #[Test]
+    public function deletesMatchingRowsAndTruncatesTable()
+    {
+        $this->databaseUtility->populateTable(
+            'catalog_product_index_price_tmp',
+            ['entity_id', 'customer_group_id', 'website_id', 'tax_class_id', 'price', 'final_price'],
+            [
+                [1, 0, 1, 2, 10.0, 10.0],
+                [2, 0, 1, 2, 20.0, 20.0],
+            ]
+        );
+
+        $deleted = $this->databaseUtility->deleteRows(
+            'catalog_product_index_price_tmp',
+            ['entity_id = ?' => 1]
+        );
+
+        $this->assertSame(1, $deleted);
+        $this->assertEquals(
+            [[2]],
+            $this->databaseUtility->tableData('catalog_product_index_price_tmp', ['entity_id'])
+        );
+
+        $this->databaseUtility->truncateTable('catalog_product_index_price_tmp');
+
+        $this->assertSame(
+            [],
+            $this->databaseUtility->tableData('catalog_product_index_price_tmp', ['entity_id'])
+        );
     }
 
     private function dbConnection(): PDO
