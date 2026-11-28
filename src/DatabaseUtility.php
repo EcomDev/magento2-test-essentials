@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace EcomDev\Magento2TestEssentials;
 
+use EcomDev\Magento2TestEssentials\Database\TableDiff;
+use EcomDev\Magento2TestEssentials\Database\TableSnapshot;
 use LogicException;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\DB\Adapter\AdapterInterface;
@@ -220,6 +222,48 @@ final readonly class DatabaseUtility
         $this->applyConditions($select, $conditions);
 
         return (bool)$connection->fetchOne($select);
+    }
+
+    /**
+     * Captures a snapshot of table rows for later diffing
+     *
+     * @param list<string> $columns
+     * @param array<int|string, scalar|null|array<scalar>> $conditions
+     * @param list<string> $order
+     */
+    public function snapshot(
+        string $tableName,
+        array $columns,
+        array $conditions = [],
+        string $connectionName = ResourceConnection::DEFAULT_CONNECTION,
+        array $order = []
+    ): TableSnapshot {
+        return new TableSnapshot(
+            $this->tableData($tableName, $columns, $conditions, $connectionName, $order)
+        );
+    }
+
+    /**
+     * Captures table snapshots before and after executing callback and returns the diff
+     *
+     * @param list<string> $columns
+     * @param callable(self): void $callback
+     * @param array<int|string, scalar|null|array<scalar>> $conditions
+     * @param list<string> $order
+     */
+    public function captureDiff(
+        string $tableName,
+        array $columns,
+        callable $callback,
+        array $conditions = [],
+        string $connectionName = ResourceConnection::DEFAULT_CONNECTION,
+        array $order = []
+    ): TableDiff {
+        $before = $this->snapshot($tableName, $columns, $conditions, $connectionName, $order);
+        $callback($this);
+        $after = $this->snapshot($tableName, $columns, $conditions, $connectionName, $order);
+
+        return $before->diff($after);
     }
 
     /**

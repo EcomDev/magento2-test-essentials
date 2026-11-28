@@ -402,6 +402,77 @@ class DatabaseUtilityTest extends TestCase
         });
     }
 
+    #[Test]
+    public function capturesSnapshotAndComputesDiff()
+    {
+        $this->databaseUtility->inTransaction(function (DatabaseUtility $database): void {
+            $database->populateTable(
+                'core_config_data',
+                ['scope', 'scope_id', 'path', 'value'],
+                [
+                    ['default', 0, 'test/snap/a', '1'],
+                    ['default', 0, 'test/snap/b', '2'],
+                ]
+            );
+
+            $before = $database->snapshot(
+                'core_config_data',
+                ['path', 'value'],
+                ['path LIKE ?' => 'test/snap/%'],
+                order: ['path ASC']
+            );
+
+            $database->deleteRows('core_config_data', ['path = ?' => 'test/snap/a']);
+            $database->populateTable(
+                'core_config_data',
+                ['scope', 'scope_id', 'path', 'value'],
+                [['default', 0, 'test/snap/c', '3']]
+            );
+
+            $after = $database->snapshot(
+                'core_config_data',
+                ['path', 'value'],
+                ['path LIKE ?' => 'test/snap/%'],
+                order: ['path ASC']
+            );
+
+            $diff = $before->diff($after);
+
+            $this->assertFalse($diff->isEmpty());
+            $this->assertSame([['test/snap/c', '3']], $diff->added());
+            $this->assertSame([['test/snap/a', '1']], $diff->removed());
+        });
+    }
+
+    #[Test]
+    public function capturesDiffAroundScopedCallback()
+    {
+        $this->databaseUtility->inTransaction(function (DatabaseUtility $database): void {
+            $database->populateTable(
+                'core_config_data',
+                ['scope', 'scope_id', 'path', 'value'],
+                [['default', 0, 'test/capture/a', '1']]
+            );
+
+            $diff = $database->captureDiff(
+                'core_config_data',
+                ['path', 'value'],
+                static function (DatabaseUtility $database): void {
+                    $database->populateTable(
+                        'core_config_data',
+                        ['scope', 'scope_id', 'path', 'value'],
+                        [['default', 0, 'test/capture/b', '2']]
+                    );
+                },
+                ['path LIKE ?' => 'test/capture/%'],
+                order: ['path ASC']
+            );
+
+            $this->assertSame([['test/capture/b', '2']], $diff->added());
+            $this->assertSame([], $diff->removed());
+        });
+    }
+
     private function dbConnection(): PDO
     {
         return $this->objectManager
