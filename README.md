@@ -38,8 +38,6 @@ use Magento\Catalog\Model\Product;
 
 class YourService 
 {
-    private $storeManager;
-    
     public function __construct(
         private readonly StoreManagerInterface $storeManager,
         private readonly ScopeConfigInterface $scopeConfig
@@ -67,9 +65,10 @@ class YourService
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\Test;
 use EcomDev\Magento2TestEssentials\ScopeConfig;
+use EcomDev\Magento2TestEssentials\Store\Store;
 use EcomDev\Magento2TestEssentials\Store\StoreManager;
 use EcomDev\Magento2TestEssentials\ObjectManager;
-use Magento\Catalog\Block\Product;
+use Magento\Catalog\Model\Product;
 
 class YourServiceTest extends TestCase
 {
@@ -77,12 +76,14 @@ class YourServiceTest extends TestCase
     
     protected function setUp() : void
     {
-        $this->objectManager =  ObjectManager::new()
-            ->withObject(StoreManager::class, StoreManager::new()
-                ->withStore(Store::new(3, 'store_three'))
-                ->withStore(Store::new(1, 'store_one'))
-                ->setCurrentStore('store_three'))
-            ->withFactory(ScopeConfig::class, static ($objectManager) => ScopeConfig::new()
+        $storeManager = StoreManager::new()
+            ->withStore(Store::new(3, 'store_three'))
+            ->withStore(Store::new(1, 'store_one'));
+        $storeManager->setCurrentStore('store_three');
+
+        $this->objectManager = ObjectManager::new()
+            ->withObject(StoreManager::class, $storeManager)
+            ->withFactory(ScopeConfig::class, static fn ($objectManager) => ScopeConfig::new()
                 ->withStoreManager($objectManager->get(StoreManager::class))
                 ->withStoreValue('store_three', 'catalog/product/store_alias', 1));
     }
@@ -109,9 +110,11 @@ class YourServiceTest extends TestCase
     #[Test]
     public function keepsOriginalStoreId() 
     {
+        $storeManager = $this->objectManager->get(StoreManager::class);
+        $storeManager->setCurrentStore(1);
+
         $service = new YourService(
-            $this->objectManager->get(StoreManager::class)
-                ->setCurrentStore(1),
+            $storeManager,
             $this->objectManager->get(ScopeConfig::class)
         );
         
@@ -146,9 +149,9 @@ class SomeSimpleService
         $select = $connection->select()
             ->from(
                 $this->resourceConnection->getTableName('catalog_product_entity'),
-                 ['count' => 'COUNT(*)']
-             )
-            ->where('type_id = ?', 'simple')
+                ['count' => 'COUNT(*)']
+            )
+            ->where('type_id = ?', 'simple');
             
         return (int)$connection->fetchOne($select);
     }    
@@ -157,10 +160,9 @@ class SomeSimpleService
 
 Now you can create all the required dependencies with the help of `IntegrationUtility` by specifying connection details:
 ```php
-
-use EcomDev\TestContainers\MagentoData\DbConnectionSettings;
+use EcomDev\Magento2TestEssentials\DeploymentConfig;
+use EcomDev\Magento2TestEssentials\IntegrationUtility;
 use EcomDev\TestContainers\MagentoData\DbContainerBuilder;
-use Magento\Framework\App\ResourceConnection;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -197,6 +199,61 @@ class IntegrationUtilityTest extends TestCase
 
 Now there is no excuse to not write tests for your database components!
 
+### Seeding and Inspecting Tables with `DatabaseUtility`
+
+Combined with `IntegrationUtility`, `DatabaseUtility` lets you check table existence, seed test rows, and assert table contents with preserved native types:
+
+```php
+use EcomDev\Magento2TestEssentials\DatabaseUtility;
+use EcomDev\Magento2TestEssentials\DeploymentConfig;
+use EcomDev\Magento2TestEssentials\IntegrationUtility;
+use EcomDev\TestContainers\MagentoData\DbContainerBuilder;
+
+$connectionSettings = DbContainerBuilder::mysql()
+    ->build()
+    ->getConnectionSettings();
+
+$objectManager = IntegrationUtility::setupDatabaseObjects(
+    DeploymentConfig::new()
+        ->withDatabaseConnection(
+            $connectionSettings->host,
+            $connectionSettings->user,
+            $connectionSettings->password,
+            $connectionSettings->database
+        )
+);
+
+$database = DatabaseUtility::create($objectManager);
+
+$database->isTableExists('catalog_product_entity'); // true
+
+$database->populateTable(
+    'catalog_product_entity',
+    ['sku', 'type_id', 'attribute_set_id'],
+    [
+        ['first_sku', 'simple', 11],
+        ['second_sku', 'configurable', 11],
+    ]
+);
+
+$rows = $database->tableData(
+    'catalog_product_entity',
+    ['sku', 'type_id', 'attribute_set_id'],
+    ['sku IN(?)' => ['first_sku', 'second_sku']],
+    order: ['sku ASC']
+);
+```
+
+### Resolving Module `etc/` Files with `ModuleUtility`
+
+`ModuleUtility::etcFile()` resolves a file inside a registered Magento module's `etc/` directory using `ComponentRegistrar`:
+
+```php
+use EcomDev\Magento2TestEssentials\ModuleUtility;
+
+$schemaPath = ModuleUtility::etcFile('Magento_Catalog', 'db_schema.xml');
+```
+
 ##  ✨ Features
 
 - [x] `ObjectManagerInterface` implementation which mimics platform's behaviour
@@ -206,6 +263,8 @@ Now there is no excuse to not write tests for your database components!
 - [x] `ScopeConfigurationInterface` implementation for testing configuration dependent functionality
 - [x] `DeploymentConfig` implementation for using in configuration caches, db connections, http cache, etc
 - [x] `ResourceConnection` implementation for quick testing of database components
+- [x] `DatabaseUtility` helper for checking table existence, seeding rows, and reading typed table data
+- [x] `ModuleUtility` helper for resolving module `etc/` file paths
 
 ## 📜 License
 
