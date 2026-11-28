@@ -40,7 +40,7 @@ class ModuleUtilityTest extends TestCase
     public function errorsWhenModuleIsNotRegistered()
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Module Unknown_Module is not registered');
+        $this->expectExceptionMessageIs('Module Unknown_Module is not registered');
 
         ModuleUtility::etcFile('Unknown_Module', 'hosts');
     }

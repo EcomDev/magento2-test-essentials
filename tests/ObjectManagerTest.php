@@ -322,9 +322,9 @@ class ObjectManagerTest extends TestCase
 
         $updated = $objectManager->withFactory(
             ObjectWithDependencyOneAndTwo::class,
-            static fn (ObjectManagerInterface $om) => new ObjectWithDependencyOneAndTwo(
-                $om->get(DependencyOne::class),
-                $om->get(DependencyTwo::class),
+            static fn (ObjectManagerInterface $objectManager) => new ObjectWithDependencyOneAndTwo(
+                $objectManager->get(DependencyOne::class),
+                $objectManager->get(DependencyTwo::class),
                 'fromFactory'
             )
         );
