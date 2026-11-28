@@ -2,7 +2,6 @@
 
 namespace EcomDev\Magento2TestEssentials\Store;
 
-use Magento\Framework\App\ScopeInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Store\Api\Data\GroupInterface;
 use Magento\Store\Api\Data\StoreInterface;

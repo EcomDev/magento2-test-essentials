@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace EcomDev\Magento2TestEssentials\Store;
 
-use Magento\Framework\App\ScopeInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -586,38 +585,5 @@ class StoreManagerTest extends TestCase
             Store::new(0, 'admin'),
             $storeManager->getStore()
         );
-    }
-
-    private function scope(int $id, string $code): ScopeInterface
-    {
-        return new class ($id, $code) implements ScopeInterface {
-            public function __construct(
-                private int $id,
-                private string $code
-            ) {
-            }
-
-            public function getCode()
-            {
-                return $this->code;
-            }
-
-            public function getId()
-            {
-                return $this->id;
-            }
-
-            public function getScopeType()
-            {
-            }
-
-            public function getScopeTypeName()
-            {
-            }
-
-            public function getName()
-            {
-            }
-        };
     }
 }
