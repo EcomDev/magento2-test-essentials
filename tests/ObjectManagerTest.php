@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace EcomDev\Magento2TestEssentials;
 
+use EcomDev\Magento2TestEssentials\ObjectManager\Configuration;
 use InvalidArgumentException;
 use LogicException;
 use Magento\Catalog\Model\Product;
@@ -412,5 +413,39 @@ class ObjectManagerTest extends TestCase
 
         $this->assertSame($existing, $withObject->get(DependencyOne::class));
         $this->assertSame($existing, $withFactory->get(DependencyOne::class));
+    }
+
+    #[Test]
+    public function appliesConfigurationPresetsInOrder()
+    {
+        $first = new DependencyOne();
+        $second = new DependencyTwo();
+
+        $configOne = new class ($first) implements Configuration {
+            public function __construct(private DependencyOne $dependency)
+            {
+            }
+
+            public function configure(ObjectManager $objectManager): ObjectManager
+            {
+                return $objectManager->withObject(DependencyOne::class, $this->dependency);
+            }
+        };
+
+        $configTwo = new class ($second) implements Configuration {
+            public function __construct(private DependencyTwo $dependency)
+            {
+            }
+
+            public function configure(ObjectManager $objectManager): ObjectManager
+            {
+                return $objectManager->withObject(DependencyTwo::class, $this->dependency);
+            }
+        };
+
+        $objectManager = ObjectManager::new()->withConfiguration($configOne, $configTwo);
+
+        $this->assertSame($first, $objectManager->get(DependencyOne::class));
+        $this->assertSame($second, $objectManager->get(DependencyTwo::class));
     }
 }

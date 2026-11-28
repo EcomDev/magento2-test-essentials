@@ -2,6 +2,7 @@
 
 namespace EcomDev\Magento2TestEssentials;
 
+use EcomDev\Magento2TestEssentials\ObjectManager\DatabaseConfiguration;
 use EcomDev\TestContainers\MagentoData\DbConnectionSettings;
 use EcomDev\TestContainers\MagentoData\DbContainerBuilder;
 use Magento\Framework\App\ResourceConnection;
@@ -169,6 +170,38 @@ class IntegrationUtilityTest extends TestCase
         $this->assertSame($customDbLogger, $objectManager->get(LoggerInterface::class));
         $this->assertSame($customPsrLogger, $objectManager->get(PsrLoggerInterface::class));
         $this->assertSame($customSerializer, $objectManager->get(SerializerInterface::class));
+    }
+
+    #[Test]
+    public function configuresShardingViaDatabaseConfiguration()
+    {
+        $connection = $this->connectionSettings();
+
+        $objectManager = ObjectManager::new()->withConfiguration(
+            DatabaseConfiguration::new(
+                DeploymentConfig::new()
+                    ->withDatabaseConnection(
+                        $connection->host,
+                        $connection->user,
+                        $connection->password,
+                        $connection->database
+                    )
+                    ->withDatabaseConnection(
+                        $connection->host,
+                        $connection->user,
+                        $connection->password,
+                        $connection->database,
+                        'quote'
+                    )
+            )->withSharding('quote', 'sales')
+        );
+
+        $sharding = $objectManager->get(Sharding::class);
+
+        $this->assertSame(
+            ['default', 'quote'],
+            $sharding->getResources()
+        );
     }
 
     private function connectionSettings(): DbConnectionSettings

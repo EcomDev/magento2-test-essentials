@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EcomDev\Magento2TestEssentials;
 
+use EcomDev\Magento2TestEssentials\ObjectManager\Configuration;
 use LogicException;
 use Magento\Framework\ObjectManagerInterface;
 use ReflectionClass;
@@ -119,6 +120,19 @@ final class ObjectManager implements ObjectManagerInterface
     {
         $objectManager = clone $this;
         $objectManager->instances[$type] = $instance;
+        return $objectManager;
+    }
+
+    /**
+     * Applies one or more configuration presets and returns the configured ObjectManager
+     */
+    public function withConfiguration(Configuration ...$configurations): self
+    {
+        $objectManager = $this;
+        foreach ($configurations as $configuration) {
+            $objectManager = $configuration->configure($objectManager);
+        }
+
         return $objectManager;
     }
 
