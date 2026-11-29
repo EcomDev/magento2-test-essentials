@@ -35,7 +35,7 @@ jobs:
           php-version: ${{ matrix.php-version }}
           tools: composer:v2
           coverage: xdebug3
-      - run: composer install
+      - run: composer install --ignore-platform-req=php
         shell: bash
       - run: composer test
         shell: bash
