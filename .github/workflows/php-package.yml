@@ -24,9 +24,9 @@ jobs:
     strategy:
       matrix:
         php-version:
-          - 8.4
-          - 8.5
-          - 8.6
+          - '8.4'
+          - '8.5'
+          - '8.6'
     steps:
       - uses: actions/checkout@v7
       - name: Setup PHP
@@ -37,5 +37,15 @@ jobs:
           coverage: xdebug3
       - run: composer install --ignore-platform-req=php
         shell: bash
-      - run: composer test
+      - name: Run tests with coverage reports
+        run: composer test -- --coverage-clover=coverage.xml --coverage-html=coverage
         shell: bash
+      - name: Generate coverage summary
+        shell: bash
+        run: php .github/scripts/coverage-summary.php coverage.xml "PHP ${{ matrix.php-version }}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload HTML coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-html-php-${{ matrix.php-version }}
+          path: coverage/
+          retention-days: 14
