@@ -1,5 +1,48 @@
 # Changelog
 
+## [2.2.0](https://github.com/EcomDev/magento2-test-essentials/compare/v2.1.0...v2.2.0) (2026-11-29)
+
+
+### Features
+
+* add countRows, rowExists, and raw IS NULL condition support to DatabaseUtility ([562fdd8](https://github.com/EcomDev/magento2-test-essentials/commit/562fdd8beeae285c6ec10f16d9cdc3a8e26797db))
+* add explain() with QueryPlan and QueryPlanStep value objects ([787a83c](https://github.com/EcomDev/magento2-test-essentials/commit/787a83c82bd2fc9bdbf582174ee659957e1ba007))
+* add ObjectManager::withDefaultObject to preserve pre-registered services ([b1d7e1f](https://github.com/EcomDev/magento2-test-essentials/commit/b1d7e1f175ba9a81db53562572ca0000935d60a7))
+* add PatchUtility and PatchConfiguration for Data and Schema patches ([be2b01c](https://github.com/EcomDev/magento2-test-essentials/commit/be2b01c71b7cdcc3abb4c6fd58745d1403a0b115))
+* Add PHP8.6 support ([aba56c9](https://github.com/EcomDev/magento2-test-essentials/commit/aba56c9a85b6cef9bba70e3ae8319448952dbb69))
+* add QueryLogger helper and SchemaUtility for db_schema.xml testing ([2564c98](https://github.com/EcomDev/magento2-test-essentials/commit/2564c9851bcf54e7501b3a85e3dcba54f8519872))
+* add ResourceModelConfiguration and spy EventManager ([22a8f5c](https://github.com/EcomDev/magento2-test-essentials/commit/22a8f5c122965389f3f9505944aed8960ddc96db))
+* Add ScopeConfig::fromDatabase() to load core_config_data ([be2b01c](https://github.com/EcomDev/magento2-test-essentials/commit/be2b01c71b7cdcc3abb4c6fd58745d1403a0b115))
+* Add StoreManager::fromDatabase() to hydrate stores from database ([be2b01c](https://github.com/EcomDev/magento2-test-essentials/commit/be2b01c71b7cdcc3abb4c6fd58745d1403a0b115))
+* add TableSnapshot and TableDiff helpers to DatabaseUtility ([6458120](https://github.com/EcomDev/magento2-test-essentials/commit/6458120ed73adad7e2d7da682ff4349b4341fa5a))
+* add transaction isolation, foreign-key toggle, and table reset helpers to DatabaseUtility ([6c55e74](https://github.com/EcomDev/magento2-test-essentials/commit/6c55e7461ba641da5c09511cda5a4c8df5d11c9b))
+* support empty data, null values, and ordering in DatabaseUtility ([a1f5d0a](https://github.com/EcomDev/magento2-test-essentials/commit/a1f5d0af8645e38c84ba878f343612700ec1a819))
+* Support resource connection mappings in DeploymentConfig and ResourceConnectionConfig ([be2b01c](https://github.com/EcomDev/magento2-test-essentials/commit/be2b01c71b7cdcc3abb4c6fd58745d1403a0b115))
+
+
+### Bug Fixes
+
+* align StoreManager single-store behavior and integer setters with core ([35f8399](https://github.com/EcomDev/magento2-test-essentials/commit/35f839968376ba9c8324edf317ebdc8322caf53f))
+* handle explicit null and untyped required arguments in ObjectManager ([1535560](https://github.com/EcomDev/magento2-test-essentials/commit/1535560558fad01c468503871ec30fb6c327d72e))
+* handle scalar path traversal and overwrites in ArrayConfig ([8072b9e](https://github.com/EcomDev/magento2-test-essentials/commit/8072b9ed04fc1ba4f56dbe63d8b76c90a4c2eb26))
+* hardcoded set names from db connection ([85b29f8](https://github.com/EcomDev/magento2-test-essentials/commit/85b29f8394b21aaa05cad8903800b7850ec0e658))
+* invalidate cached instances when reconfiguring ObjectManager ([dd360d7](https://github.com/EcomDev/magento2-test-essentials/commit/dd360d7d027d345810d98ae206ad0e59e99fac2e))
+* prevent path traversal and unregistered module fallback in ModuleUtility ([802f030](https://github.com/EcomDev/magento2-test-essentials/commit/802f0302a8c466f7bc6ba3a5f36ce0cbfee543a5))
+* resolve null and numeric scope codes in ScopeConfig ([2d5ef14](https://github.com/EcomDev/magento2-test-essentials/commit/2d5ef146ba7197ccd234d456ad03679d90634285))
+* restore PDO stringify attribute in DatabaseUtility ([b4b125a](https://github.com/EcomDev/magento2-test-essentials/commit/b4b125abb06b9d5062a57bd7c96df32824d170fc))
+* share ResourceConnection instance in DatabaseUtility ([53f1ef5](https://github.com/EcomDev/magento2-test-essentials/commit/53f1ef52ce3048a3b7923f4b71b98445d4586570))
+
+
+### Miscellaneous Chores
+
+* add coverage report to CI ([6b43810](https://github.com/EcomDev/magento2-test-essentials/commit/6b4381018437cb1cfd37e4b395d81537cbd9328a))
+* align license header in DatabaseUtilityTest with MIT license ([46a335b](https://github.com/EcomDev/magento2-test-essentials/commit/46a335b0ea45dbcbadce1f2381d279f13037fc3f))
+* ignore coverage directory and enable strict_types across src ([40764aa](https://github.com/EcomDev/magento2-test-essentials/commit/40764aae411b38a50572510b51250f30b6ca57bf))
+* latest upload artifact action version ([207f807](https://github.com/EcomDev/magento2-test-essentials/commit/207f80718724672c0b4e6ba4cb35b6a69d4fce47))
+* make PHP version check ignored during composer install ([3b8bd06](https://github.com/EcomDev/magento2-test-essentials/commit/3b8bd064f52ca18bc2854285d79255e0b4363b8d))
+* PHPStan resolution fix ([808ccc4](https://github.com/EcomDev/magento2-test-essentials/commit/808ccc4f6b5c96b9d9f27d06529d8a1f78de3ccd))
+* remove unused ScopeInterface imports and dead scope helper ([a16206b](https://github.com/EcomDev/magento2-test-essentials/commit/a16206ba5c503d4d94ace701182303d5e9f82053))
+
 ## [2.1.0](https://github.com/EcomDev/magento2-test-essentials/compare/v2.0.0...v2.1.0) (2026-11-20)
 
 
