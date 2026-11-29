@@ -44,7 +44,7 @@ jobs:
         shell: bash
         run: php .github/scripts/coverage-summary.php coverage.xml "PHP ${{ matrix.php-version }}" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload HTML coverage report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-html-php-${{ matrix.php-version }}
           path: coverage/
