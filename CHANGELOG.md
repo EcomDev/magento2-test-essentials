@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.1](https://github.com/EcomDev/magento2-test-essentials/compare/v2.2.0...v2.2.1) (2026-11-29)
+
+
+### Miscellaneous Chores
+
+* bump release please ([e12d6d1](https://github.com/EcomDev/magento2-test-essentials/commit/e12d6d12ec78d4e15c3772655cf04d9809623a97))
+
 ## [2.2.0](https://github.com/EcomDev/magento2-test-essentials/compare/v2.1.0...v2.2.0) (2026-11-29)
 
 
