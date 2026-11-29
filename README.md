@@ -112,6 +112,16 @@ $rows = $database->tableData('my_custom_table', ['code', 'is_active'], order: ['
 - **ResourceModels & Collections** — `ResourceModelConfiguration` wiring Magento's `AbstractDb` and `AbstractCollection` dependencies
 - **Declarative Schema & Patches** — `SchemaUtility`, `ModuleUtility`, and `PatchUtility` (`PatchConfiguration`) for running `db_schema.xml` declarations and Data/Schema patches against real MySQL
 
+## 🎓 Using with AI Coding Agents
+
+This package ships an Agent Skill in [`skills/magento2-module-testing/SKILL.md`](skills/magento2-module-testing/SKILL.md) that teaches AI coding agents (Antigravity, Claude Code, Codex, Cursor, etc.) how to write mock-free Magento 2 module tests with `magento2-test-essentials` and `testcontainers-magento-data`.
+
+Install it into your project from GitHub:
+
+```bash
+npx skills add EcomDev/magento2-test-essentials
+```
+
 ## 🛠️ Development & Quality Checks
 
 ```bash
