@@ -8,8 +8,8 @@ Using mocking frameworks for testing Magento 2 modules is counterproductive: you
 
 ## 📦 Requirements & Installation
 
-- PHP `^8.4` (`~8.4.0 || ~8.5.0 || ~8.6.0`)
-- Magento Framework `103.*`
+- PHP 8.4+
+- Magento Framework 103.*
 
 ```bash
 composer require --dev ecomdev/magento2-test-essentials
